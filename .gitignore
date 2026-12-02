@@ -1,0 +1,16 @@
+# Backup archives and virtual machine files
+*.tar.gz
+*.partial
+*.iso
+*.vdi
+*.vmdk
+*.ova
+
+# Credentials and private configuration
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+.vault_pass*

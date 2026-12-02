@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the website backup daily
+
+[Timer]
+OnCalendar=*-*-* 18:00:00
+Persistent=true
+Unit=website-backup.service
+
+[Install]
+WantedBy=timers.target
