@@ -24,4 +24,41 @@ Apache, Bash, and systemd in a VirtualBox VM.
 ## Current limitations
 Backups contain the website files, not the entire server configuration.
 Backups are stored inside the same VM.
-Ansible automation has not yet been implemented.
+Ansible manages Apache, webpage deployment, and scheduled backup configuration.
+
+## Ansible automation
+
+Run these commands from the project root on web01:
+
+```bash
+ansible-playbook -i ansible/inventory.ini ansible/site.yml --syntax-check
+ansible-playbook -i ansible/inventory.ini ansible/site.yml --ask-become-pass
+```
+
+The inventory uses a local connection: Ansible runs on web01 and manages
+that same VM. Enter the Linux sudo password at the BECOME prompt.
+
+### Playbooks
+- ansible/inspect.yml: gathers and displays server information.
+- ansible/webserver.yml: installs Apache, deploys the webpage, enables
+  and starts Apache, and checks for HTTP 200.
+- ansible/backup.yml: installs the backup script and systemd units,
+  manages backup directory permissions, and enables the daily timer.
+- ansible/site.yml: runs the webserver and backup playbooks in order.
+
+### Prerequisites and scope
+- Tested on an existing RHEL 10.3 VM with Ansible Core 2.16.19.
+- Requires enabled package repositories and a user with sudo access.
+- VM creation, RHEL registration, SSH access, firewall configuration,
+  and Windows-to-VM port forwarding were configured separately.
+- The backup schedule uses the VM's local timezone.
+- Fresh-VM provisioning and remote Ansible management are not yet tested.
+
+### Validation completed
+- Stopped Apache intentionally and confirmed HTTP connection failure.
+- Ran the webserver playbook: Apache recovered and HTTP 200 passed.
+- Repeated the playbook: changed=0.
+- Deployed an updated webpage and confirmed it in the browser.
+- Ran the backup playbook twice: changed=0 and failed=0 on both runs.
+- Confirmed the daily backup timer remains scheduled.
+- Ran the combined playbook: ok=11, changed=0, unreachable=0, failed=0.
