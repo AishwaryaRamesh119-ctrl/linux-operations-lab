@@ -1,0 +1,57 @@
+---
+- name: Configure scheduled website backups
+  hosts: webservers
+  become: true
+
+  tasks:
+    - name: Ensure backup tools are installed
+      ansible.builtin.dnf:
+        name:
+          - tar
+          - gzip
+        state: present
+
+    - name: Create the protected backup directory
+      ansible.builtin.file:
+        path: /var/backups/linux-operations-lab
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+
+    - name: Install the backup script
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../scripts/backup-website.sh"
+        dest: /usr/local/sbin/backup-website
+        owner: root
+        group: root
+        mode: '0750'
+        setype: _default
+        validate: /bin/bash -n %s
+
+    - name: Install the backup service and timer
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../systemd/{{ item }}"
+        dest: "/etc/systemd/system/{{ item }}"
+        owner: root
+        group: root
+        mode: '0644'
+        setype: _default
+      loop:
+        - website-backup.service
+        - website-backup.timer
+      notify: Reload systemd configuration
+
+    - name: Apply pending systemd configuration changes
+      ansible.builtin.meta: flush_handlers
+
+    - name: Enable and start the daily backup timer
+      ansible.builtin.systemd_service:
+        name: website-backup.timer
+        enabled: true
+        state: started
+
+  handlers:
+    - name: Reload systemd configuration
+      ansible.builtin.systemd_service:
+        daemon_reload: true
