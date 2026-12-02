@@ -23,7 +23,9 @@ Apache, Bash, and systemd in a VirtualBox VM.
 
 ## Current limitations
 Backups contain the website files, not the entire server configuration.
-Backups are stored inside the same VM.
+Scheduled backups are stored inside the VM. A manual copy was transferred
+to Windows, verified with matching SHA-256 checksums, and successfully
+extracted. Both copies remain on the same physical laptop.
 Ansible manages Apache, webpage deployment, and scheduled backup configuration.
 
 ## Ansible automation
