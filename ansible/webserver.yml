@@ -1,0 +1,22 @@
+---
+- name: Manage Apache on the lab server
+  hosts: webservers
+  become: true
+
+  tasks:
+    - name: Ensure Apache is installed
+      ansible.builtin.dnf:
+        name: httpd
+        state: present
+
+    - name: Ensure Apache is running and enabled at boot
+      ansible.builtin.systemd_service:
+        name: httpd
+        state: started
+        enabled: true
+
+    - name: Verify the website responds successfully
+      ansible.builtin.uri:
+        url: http://127.0.0.1/
+        status_code: 200
+      become: false

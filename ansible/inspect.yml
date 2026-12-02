@@ -1,0 +1,15 @@
+---
+- name: Inspect the Linux web server
+  hosts: webservers
+  gather_facts: true
+
+  tasks:
+    - name: Confirm Ansible can execute modules
+      ansible.builtin.ping:
+
+    - name: Display server information
+      ansible.builtin.debug:
+        msg:
+          - "Hostname: {{ ansible_facts['hostname'] }}"
+          - "Operating system: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
+          - "Default IPv4 address: {{ ansible_facts['default_ipv4']['address'] | default('Not detected') }}"
