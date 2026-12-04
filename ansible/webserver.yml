@@ -24,6 +24,28 @@
         state: started
         enabled: true
 
+    - name: Ensure firewall packages are installed
+      ansible.builtin.dnf:
+        name:
+          - firewalld
+          - python3-firewall
+        state: present
+
+    - name: Ensure firewalld is running and enabled
+      ansible.builtin.systemd_service:
+        name: firewalld
+        state: started
+        enabled: true
+
+    - name: Allow HTTP through the public zone 
+      ansible.posix.firewalld:
+        zone: public
+        service: http
+        state: enabled
+        permanent: true
+        immediate: true
+
+
     - name: Verify the website responds successfully
       ansible.builtin.uri:
         url: http://127.0.0.1/
