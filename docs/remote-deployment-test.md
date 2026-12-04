@@ -24,4 +24,5 @@ RHEL installation, registration, SSH access, and private networking
 were prepared seperately before running Ansible.
 External HTTP access and actual backup execution on web02
 have not yet been verified.
-The deployed static webpage still contains web01 heading.
+The webpage now uses an Ansible template to display the target hostname.
+Verified web02 returned a page containing "web02 is online"

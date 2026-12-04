@@ -10,8 +10,8 @@
         state: present
 
     - name: Deploy the lab webpage
-      ansible.builtin.copy:
-        src: "{{ playbook_dir }}/../website/index.html"
+      ansible.builtin.template:
+        src: index.html.j2
         dest: /var/www/html/index.html
         owner: root
         group: root
