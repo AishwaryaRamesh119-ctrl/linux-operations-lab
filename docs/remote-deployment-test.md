@@ -22,7 +22,10 @@
 ## Scope
 RHEL installation, registration, SSH access, and private networking 
 were prepared seperately before running Ansible.
-External HTTP access and actual backup execution on web02
-have not yet been verified.
+External HTTP access was verified from Windows and web01.
+The backup service ran successfully on web02.
+Its archive was extracted into a seperate directory.
+The restored page matched the live page using cmp and contained
+the heading "web02 is online".
 The webpage now uses an Ansible template to display the target hostname.
 Verified web02 returned a page containing "web02 is online"
