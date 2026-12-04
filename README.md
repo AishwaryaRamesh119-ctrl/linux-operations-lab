@@ -1,66 +1,172 @@
 # Linux Operations Lab
 
-A hands-on Linux administration project using Red Hat Enterprise Linux,
-Apache, Bash, and systemd in a VirtualBox VM.
+A two-VM Linux administration and automation lab using RHEL, Apache,
+Ansible, Bash, systemd, firewalld, and Git.
 
-## Completed
-- Installed and registered a RHEL VM named web01.
-- Configured SSH access through localhost port forwarding.
-- Deployed an Apache webpage with SELinux enforcing.
-- Allowed HTTP through firewalld.
-- Tested an Apache outage and service recovery.
-- Created a backup script with restricted permissions and archive checks.
-- Extracted a backup and verified its contents against the original.
-- Installed a systemd backup service and daily 18:00 timer.
-- Verified a backup triggered by a temporary test timer.
+The project began with manual server configuration, then progressed to
+Ansible configuration management and deployment to a second Linux VM.
 
-## Project files
-- scripts/backup-website.sh: website backup script
-- systemd/website-backup.service: runs the script as root
-- systemd/website-backup.timer: daily schedule with missed-run catch-up
-- website/index.html: lab webpage
-- docs/: project notes and evidence
+## Architecture
 
-## Current limitations
-Backups contain the website files, not the entire server configuration.
-Scheduled backups are stored inside the VM. A manual copy was transferred
-to Windows, verified with matching SHA-256 checksums, and successfully
-extracted. Both copies remain on the same physical laptop.
-Ansible manages Apache, webpage deployment, and scheduled backup configuration.
+| Machine | Role | Private IP |
+|---|---|---|
+| web01 | Ansible control node and locally managed web server | 192.168.50.11 |
+| web02 | Remote server managed over SSH | 192.168.50.12 |
 
-## Ansible automation
+Both VMs run RHEL 10.3 in VirtualBox, with 2 CPUs and 2 GB RAM each.
+Each has a NAT adapter for internet access and an internal-network
+adapter for communication between the VMs.
 
-Run these commands from the project root on web01:
+VirtualBox internal network: linux-operations-lab
+
+Windows localhost port forwarding:
+
+| VM | SSH port | HTTP port |
+|---|---|---|
+| web01 | 2222 | 8080 |
+| web02 | 2223 | 8081 |
+
+These forwards bind to 127.0.0.1 on Windows. They do not publish the
+websites to the internet.
+
+## What Ansible manages
+
+- Apache installation, startup, and running state.
+- A webpage rendered from a Jinja2 template using the target hostname.
+- Webpage ownership, permissions, and SELinux file type.
+- firewalld installation and running state.
+- HTTP access in the public zone, both runtime and permanent.
+- Backup directory ownership and permissions.
+- Installation of the Bash backup script and systemd units.
+- A daily backup timer scheduled for 18:00 in the target VM's timezone.
+
+SELinux remains enforcing. The public zone was verified to contain
+both network adapters on web02. Verify zone assignments when adapting
+the lab. The playbook does not assign interfaces to firewall zones.
+
+## Prerequisites
+
+Before running the playbooks:
+
+- Install RHEL and configure the machine's hostname and networking.
+- Register the system and enable BaseOS and AppStream repositories.
+- Create a user with sudo access.
+- For remote management, enable SSH and install the control node's
+  public key in the managed user's authorized_keys.
+- Verify the managed server's SSH host fingerprint.
+- Install Ansible Core on the control node.
+
+Tested with Ansible Core 2.16.19 and ansible.posix 2.1.0.
+
+The supplied remote inventory uses the lab's IP address, username,
+Python path, and private-key path. Adjust them for another environment.
+Private keys and passwords must not be committed to Git.
+
+## Run the automation
+
+Run commands from the project root on web01.
+
+Install the collection dependency:
+
+
+```bash
+ansible-galaxy collection install -r ansible/requirements.yml
+```
+
+For a new terminal session, if the Ansible key is not already loaded
+in an accessible SSH agent:
+
+```bash
+eval "$(ssh-agent -s)"
+ssh-add ~/.ssh/id_ed25519_ansible
+```
+
+Enter the key's passphrase when prompted.
+
+### Manage web01 locally
 
 ```bash
 ansible-playbook -i ansible/inventory.ini ansible/site.yml --syntax-check
 ansible-playbook -i ansible/inventory.ini ansible/site.yml --ask-become-pass
 ```
 
-The inventory uses a local connection: Ansible runs on web01 and manages
-that same VM. Enter the Linux sudo password at the BECOME prompt.
+Enter web01's Linux sudo password at the BECOME prompt.
 
-### Playbooks
-- ansible/inspect.yml: gathers and displays server information.
-- ansible/webserver.yml: installs Apache, deploys the webpage, enables
-  and starts Apache, and checks for HTTP 200.
-- ansible/backup.yml: installs the backup script and systemd units,
-  manages backup directory permissions, and enables the daily timer.
-- ansible/site.yml: runs the webserver and backup playbooks in order.
+### Manage web02 remotely
 
-### Prerequisites and scope
-- Tested on an existing RHEL 10.3 VM with Ansible Core 2.16.19.
-- Requires enabled package repositories and a user with sudo access.
-- VM creation, RHEL registration, SSH access, firewall configuration,
-  and Windows-to-VM port forwarding were configured separately.
-- The backup schedule uses the VM's local timezone.
-- Fresh-VM provisioning and remote Ansible management are not yet tested.
+```bash
+ansible -i ansible/inventory-remote.ini webservers -m ansible.builtin.ping
+ansible-playbook -i ansible/inventory-remote.ini ansible/site.yml --syntax-check
+ansible-playbook -i ansible/inventory-remote.ini ansible/site.yml --ask-become-pass
+```
 
-### Validation completed
-- Stopped Apache intentionally and confirmed HTTP connection failure.
-- Ran the webserver playbook: Apache recovered and HTTP 200 passed.
-- Repeated the playbook: changed=0.
-- Deployed an updated webpage and confirmed it in the browser.
-- Ran the backup playbook twice: changed=0 and failed=0 on both runs.
-- Confirmed the daily backup timer remains scheduled.
-- Ran the combined playbook: ok=11, changed=0, unreachable=0, failed=0.
+Enter web02's Linux sudo password at the BECOME prompt.
+This password is separate from the SSH key's passphrase.
+
+Repeat a successful playbook run to check idempotence. When the managed
+configuration already matches, expect changed=0 and failed=0.
+
+## Project files
+
+| File | Purpose |
+|---|---|
+| ansible/inventory.ini | Local web01 inventory |
+| ansible/inventory-remote.ini | Remote web02 inventory |
+| ansible/requirements.yml | Collection dependency and version |
+| ansible/inspect.yml | Displays server facts |
+| ansible/webserver.yml | Manages Apache, webpage, and HTTP firewall rule |
+| ansible/backup.yml | Manages backup script, directory, service, and timer |
+| ansible/site.yml | Runs webserver and backup playbooks in order |
+| ansible/templates/index.html.j2 | Current webpage deployment source |
+| website/index.html | Original static page retained from the manual phase |
+| scripts/backup-website.sh | Website backup script |
+| systemd/website-backup.service | Runs the backup script as root |
+| systemd/website-backup.timer | Daily schedule with missed-run catch-up |
+| docs/ | Test records and project documentation |
+
+## Backup behavior
+
+The script archives /var/www/html into
+/var/backups/linux-operations-lab.
+
+It checks administrator access and the source page, creates a uniquely
+named partial archive, verifies gzip and tar readability, then renames
+the completed archive. New archives have restricted permissions.
+
+The timer uses Persistent=true to catch up after a missed calendar run
+when it becomes active again. It cannot execute while the VM is off.
+
+Archive readability checks do not replace a restore test.
+
+## Validation completed
+
+- Local and remote Ansible module execution.
+- Remote sudo access to web02.
+- Apache recovery after an intentional service stop on web01.
+- Backup timer recovery after disabling it on web01.
+- Repeat playbook runs with changed=0.
+- Deployment to a separately installed and prepared web02 VM.
+- Host-specific webpage rendering, including "web02 is online".
+- HTTP access from Windows to web02 on localhost port 8081.
+- Ansible HTTP-rule correction followed by HTTP 200 from web01 to web02.
+- Successful backup execution and isolated extraction on web02.
+- Restored web02 page matched the live page using cmp.
+- Manual SCP export of a web01 backup to Windows D:.
+- Matching Linux and Windows SHA-256 archive checksums.
+- Successful extraction of the Windows copy with expected page content.
+
+See docs/ for detailed test records. Earlier task counts describe the
+playbook versions tested at that time.
+
+## Limitations
+
+- VM creation, OS installation, registration, users, SSH access, private
+  networking, and VirtualBox forwarding remain separate setup steps.
+- The playbooks do not provision an entire VM from scratch.
+- Recovery requires running Ansible; there is no continuous monitoring.
+- The playbook's HTTP check runs on the managed server's loopback address.
+  External access was verified separately.
+- Backups contain website files, not the entire server configuration.
+- Daily backup creation is automated; copying archives to Windows is manual.
+- The Windows copy is outside the VM but on the same physical laptop.
+- Backup retention and off-site storage are not yet implemented.
