@@ -5,4 +5,5 @@ Description=Back up the lab website
 Type=oneshot
 User=root
 ExecStart=/usr/local/sbin/backup-website
+ExecStartPost=/usr/bin/python3 /usr/local/sbin/retain-backups --apply
 UMask=0077
