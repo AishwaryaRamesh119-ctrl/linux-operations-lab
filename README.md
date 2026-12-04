@@ -169,4 +169,4 @@ playbook versions tested at that time.
 - Backups contain website files, not the entire server configuration.
 - Daily backup creation is automated; copying archives to Windows is manual.
 - The Windows copy is outside the VM but on the same physical laptop.
-- Backup retention and off-site storage are not yet implemented.
+- Backup retention keeps the five newest completed archives on each VM. Off-site storage is not yet implemented.
