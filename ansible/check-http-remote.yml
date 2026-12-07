@@ -1,0 +1,29 @@
+---
+- name: Check website access from the Ansible control node
+  hosts: webservers
+  gather_facts: false
+  become: false
+
+  tasks:
+    - name: Verify a remote address is configured
+      ansible.builtin.assert:
+        that:
+          - ansible_host is defined
+        fail_msg: "Use the remote inventory for this playbook."
+
+    - name: Request the website from the control node
+      ansible.builtin.uri:
+        url: "http://{{ ansible_host }}/"
+        status_code: 200
+        return_content: true
+        timeout: 10
+        use_proxy: false
+      delegate_to: localhost
+      register: remote_page
+
+    - name: Verify the page identifies the intended lab server
+      ansible.builtin.assert:
+        that:
+          - "(inventory_hostname ~ ' is online') in remote_page.content"
+        success_msg: "The control node reached {{ inventory_hostname }} over HTTP and verified its heading."
+        fail_msg: "HTTP responded, but the expected server heading was missing."
