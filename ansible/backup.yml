@@ -39,6 +39,15 @@
         mode: '0750'
         setype: _default
 
+    - name: Install the backup export script
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../scripts/export-backup.py"
+        dest: /usr/local/sbin/export-backup
+        owner: root
+        group: root
+        mode: '0750'
+        setype: _default
+
     - name: Install the backup service and timer
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/../systemd/{{ item }}"
