@@ -200,3 +200,26 @@ Validation records:
 - [Backup freshness threshold](docs/backup-freshness-test.md)
 - [Backup failure sequencing](docs/backup-failure-sequencing-test.md)
 - [Retained-backup restoration](docs/retained-backup-restore-test.md)
+
+## Version 1 completion
+
+Version 1 passed final acceptance checks on December 6, 2026.
+See the [project summary](docs/project-summary-v1.md).
+
+### Combined Windows backup transfer
+
+Keep Get-LabBackup.ps1 and Export-AndGet-LabBackup.ps1 together in
+D:\LinuxLab\Scripts. Both scripts are versioned in scripts/.
+
+Run in Windows PowerShell:
+
+    & 'D:\LinuxLab\Scripts\Export-AndGet-LabBackup.ps1' -Server web01
+    & 'D:\LinuxLab\Scripts\Export-AndGet-LabBackup.ps1' -Server web02
+
+The wrapper prepares a Linux export, reads its filename and checksum,
+then downloads and verifies it. Commands are manually initiated and
+may prompt for Linux login and sudo passwords.
+
+It exports the newest existing backup, not a newly created backup.
+The transfer workflow does not enforce backup freshness.
+Linux export copies and Windows copies have no automatic retention.

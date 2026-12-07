@@ -126,3 +126,31 @@ Initial VM, OS, registration, networking, and SSH setup are separate.
 Backups contain website files, not the whole server.
 The Windows backup copy is manual and on the same physical laptop.
 Continuous monitoring and automatic repair are not configured.
+
+## Combined Windows backup transfer
+
+Keep both VMs running. Use Windows PowerShell, not a Linux SSH prompt.
+Keep Get-LabBackup.ps1 and Export-AndGet-LabBackup.ps1 together in
+D:\LinuxLab\Scripts.
+
+Run:
+
+    & 'D:\LinuxLab\Scripts\Export-AndGet-LabBackup.ps1' -Server web01
+    & 'D:\LinuxLab\Scripts\Export-AndGet-LabBackup.ps1' -Server web02
+
+Enter the selected VM's Linux passwords when prompted.
+Expect: PASS: Download verified and saved.
+
+If locally created scripts are blocked, the session-only setting
+used in this lab was:
+
+    Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+
+This expires when the PowerShell window closes.
+Do not override organization-enforced policies.
+
+Files are saved under D:\LinuxLab\Backups\web01 or web02.
+The workflow verifies transfer integrity using SHA-256.
+It does not create a fresh backup, enforce archive age, or schedule
+transfers. Check server health separately before exporting.
+Export copies and Windows copies are not automatically pruned.
