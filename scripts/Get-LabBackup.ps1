@@ -9,14 +9,16 @@
 
     [Parameter(Mandatory=$true)]
     [ValidatePattern('^[A-Fa-f0-9]{64}$')]
-    [string]$ExpectedHash
+    [string]$ExpectedHash,
+
+    [string]$DestinationRoot = 'D:\LinuxLab\Backups'
 )
 
 $ErrorActionPreference = 'Stop'
 $null = Get-Command scp -ErrorAction Stop
 
 $sshPort = if ($Server -eq 'web01') { 2222 } else { 2223 }
-$folder = Join-Path 'D:\LinuxLab\Backups' $Server
+$folder = Join-Path $DestinationRoot $Server
 $null = New-Item -ItemType Directory -Force -Path $folder
 $destination = Join-Path $folder $ExportName
 
@@ -51,3 +53,4 @@ finally {
         Remove-Item -LiteralPath $temporary
     }
 }
+
