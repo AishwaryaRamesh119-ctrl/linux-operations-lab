@@ -86,3 +86,21 @@
           - "Age in hours: {{ (((ansible_facts['date_time']['epoch'] | float) - (newest_backup.mtime | float)) / 3600) | round(2) }}"
       vars:
         newest_backup: "{{ backups.files | sort(attribute='mtime', reverse=true) | first }}"
+
+    - name: Verify the newest backup is within the age limit
+      ansible.builtin.assert:
+        that:
+          - backup_age_hours | float >= 0
+          - backup_age_hours | float <= backup_max_age_hours | float
+        fail_msg: >-
+          Backup age is {{ backup_age_hours | float | round(2) }} hours.
+          Allowed range is 0 to {{ backup_max_age_hours }} hours.
+          Check the backup service, timer, and server clock.
+        success_msg: >-
+          Backup freshness passed:
+          {{ backup_age_hours | float | round(2) }} hours old
+          (limit {{ backup_max_age_hours }} hours).
+      vars:
+        newest_backup: "{{ backups.files | sort(attribute='mtime', reverse=true) | first }}"
+        backup_age_hours: "{{ ((ansible_facts['date_time']['epoch'] | float) - (newest_backup.mtime | float)) / 3600 }}"
+        backup_max_age_hours: 48
