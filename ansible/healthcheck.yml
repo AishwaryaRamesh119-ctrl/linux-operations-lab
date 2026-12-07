@@ -1,0 +1,88 @@
+---
+- name: Check lab server health
+  hosts: webservers
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Check Apache and backup timer states
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - "{{ item.action }}"
+          - "{{ item.unit }}"
+      loop:
+        - { action: is-active, unit: httpd }
+        - { action: is-enabled, unit: httpd }
+        - { action: is-active, unit: website-backup.timer }
+        - { action: is-enabled, unit: website-backup.timer }
+      register: service_checks
+      changed_when: false
+      failed_when: false
+
+    - name: Verify service checks passed
+      ansible.builtin.assert:
+        that:
+          - item.rc == 0
+        fail_msg: "{{ item.item.unit }} {{ item.item.action }} failed: {{ item.stdout }}"
+        success_msg: "{{ item.item.unit }} {{ item.item.action }} passed"
+      loop: "{{ service_checks.results }}"
+      loop_control:
+        label: "{{ item.item.unit }} {{ item.item.action }}"
+
+    - name: Read the local webpage
+      ansible.builtin.uri:
+        url: http://127.0.0.1/
+        status_code: 200
+        return_content: true
+        timeout: 10
+        use_proxy: false
+      become: false
+      register: webpage
+
+    - name: Verify the webpage identifies this server
+      ansible.builtin.assert:
+        that:
+          - "(ansible_facts['hostname'] ~ ' is online') in webpage.content"
+        fail_msg: "The webpage does not contain the expected hostname."
+        success_msg: "HTTP 200 and the expected hostname were verified."
+
+    - name: Read SELinux enforcement mode
+      ansible.builtin.command:
+        argv:
+          - getenforce
+      register: selinux_mode
+      changed_when: false
+
+    - name: Verify SELinux is enforcing
+      ansible.builtin.assert:
+        that:
+          - selinux_mode.stdout | trim == 'Enforcing'
+        fail_msg: "SELinux is not enforcing."
+        success_msg: "SELinux is enforcing."
+
+    - name: Find completed backup archives
+      ansible.builtin.find:
+        paths: /var/backups/linux-operations-lab
+        patterns: 'website-*.tar.gz'
+        file_type: file
+        recurse: false
+        follow: false
+      register: backups
+
+    - name: Verify a completed backup exists
+      ansible.builtin.assert:
+        that:
+          - backups.matched | int > 0
+        fail_msg: "No completed website backup was found."
+        success_msg: "Completed backup archives were found."
+
+    - name: Report newest backup and its age
+      ansible.builtin.debug:
+        msg:
+          - "Server: {{ ansible_facts['hostname'] }}"
+          - "Completed archives: {{ backups.matched }}"
+          - "Newest archive: {{ newest_backup.path | basename }}"
+          - "Age in hours: {{ (((ansible_facts['date_time']['epoch'] | float) - (newest_backup.mtime | float)) / 3600) | round(2) }}"
+      vars:
+        newest_backup: "{{ backups.files | sort(attribute='mtime', reverse=true) | first }}"
