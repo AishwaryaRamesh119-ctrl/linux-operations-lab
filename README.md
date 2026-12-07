@@ -170,3 +170,33 @@ playbook versions tested at that time.
 - Daily backup creation is automated; copying archives to Windows is manual.
 - The Windows copy is outside the VM but on the same physical laptop.
 - Backup retention keeps the five newest completed archives on each VM. Off-site storage is not yet implemented.
+
+
+## Daily operations and health checks
+
+See the [operating guide](docs/operations-guide.md) for startup,
+health checks, repairs, backup investigation, and shutdown.
+
+The health-check playbook checks Apache, the backup timer, local
+HTTP response and hostname, SELinux, backup existence, and freshness.
+The default maximum backup age is 48 hours.
+
+Run from the project root on web01:
+
+    ansible-playbook -i ansible/inventory.ini ansible/healthcheck.yml --ask-become-pass
+
+For web02:
+
+    ansible-playbook -i ansible/inventory-remote.ini ansible/healthcheck.yml --ask-become-pass
+
+Override the age limit for one run with -e backup_max_age_hours=72.
+
+These checks run manually and do not repair configuration.
+The HTTP check runs inside each target VM; access from another
+machine must be checked separately.
+
+Validation records:
+- [Apache outage detection and recovery](docs/healthcheck-recovery-test.md)
+- [Backup freshness threshold](docs/backup-freshness-test.md)
+- [Backup failure sequencing](docs/backup-failure-sequencing-test.md)
+- [Retained-backup restoration](docs/retained-backup-restore-test.md)
